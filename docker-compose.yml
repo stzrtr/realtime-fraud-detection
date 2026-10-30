@@ -1,0 +1,110 @@
+name: fraud-detection-stack
+
+# Trimmed to match the current scope: Kafka backbone + optional CDC.
+# Removed vs. the earlier version: Flink, ClickHouse, Grafana -- none of
+# them are used by scorer_consumer.py / producer_ui.py / consumer_ui.py.
+# Postgres + Kafka Connect (Debezium) are kept since they're still useful
+# if you want the admin UI's approve/block decisions to eventually write
+# back to a real alerts table -- delete this block too if that's also
+# out of scope.
+
+services:
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: kafka
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      # Two listeners: PLAINTEXT for other containers (via the "kafka"
+      # service name on the internal Docker network), PLAINTEXT_HOST for
+      # your host machine (via localhost). Without this split, containers
+      # like kafka-ui try to reach "localhost:9092" from INSIDE their own
+      # container, which points back at themselves, not at Kafka --
+      # exactly the "Connection to node 1 (localhost/127.0.0.1:9092)
+      # could not be established" error.
+      KAFKA_LISTENERS: PLAINTEXT://:29092,PLAINTEXT_HOST://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    volumes:
+      - ./data/kafka:/var/lib/kafka/data:Z
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
+      interval: 10s
+      retries: 10
+      start_period: 40s
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    container_name: kafka-ui
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    depends_on:
+      - kafka
+
+  # One-shot service: creates every topic the pipeline needs, but only
+  # if it doesn't already exist -- safe to leave in `docker compose up`
+  # every time, running it again on an already-initialized cluster is a
+  # no-op. Exits after running (container shows "Exited (0)", not an
+  # error) -- that's expected, not a crash.
+  kafka-init:
+    image: apache/kafka:3.8.0
+    container_name: kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        for topic in transactions transactions-scored alerts; do
+          if /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --describe --topic "$$topic" >/dev/null 2>&1; then
+            echo "Topic '$$topic' already exists -- skipping"
+          else
+            echo "Creating topic '$$topic'..."
+            /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 \
+              --create --topic "$$topic" --partitions 3 --replication-factor 1
+          fi
+        done
+        echo "Topic init done."
+    restart: "no"
+
+  # --- optional: only needed if you're keeping the CDC closed-loop idea ---
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    environment:
+      POSTGRES_DB: frauddb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data:Z
+      - ./postgres-init:/docker-entrypoint-initdb.d:Z
+    command: ["postgres", "-c", "wal_level=logical"]
+
+  kafka-connect:
+    image: debezium/connect:2.7.3.Final
+    container_name: kafka-connect
+    depends_on:
+      - kafka
+      - postgres
+    ports:
+      - "8083:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:29092
+      GROUP_ID: 1
+      CONFIG_STORAGE_TOPIC: connect_configs
+      OFFSET_STORAGE_TOPIC: connect_offsets
+      STATUS_STORAGE_TOPIC: connect_statuses

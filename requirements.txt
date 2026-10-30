@@ -1,0 +1,6 @@
+#confluent-kafka
+kafka-python-ng
+flask
+pandas
+lightgbm
+scikit-learn

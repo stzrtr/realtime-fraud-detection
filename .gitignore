@@ -1,0 +1,7 @@
+.git/
+postgres-init/
+data/
+.venv/
+.gitignore.swp
+transactions_scored.csv
+admin_ui.db
