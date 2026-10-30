@@ -36,7 +36,7 @@ python scorer_consumer.py
 ```
 
 Or much easier, you can just execute `run.sh`. This will create 3 `tmux` sessions.\
-If you ask me why I keep it waiting for `SIGINT` that's on purpose :)
+If you ask me why I keep it waiting for `SIGINT` that's on purpose :) you can always run `run.sh` in tmux if you want to leave it running though
 ```
 chmod +x run.sh
 ./run.sh
