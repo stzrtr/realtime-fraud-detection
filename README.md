@@ -33,7 +33,16 @@ Window #3
 python scorer_consumer.py
 ```
 
-<br/>
+Or much easier, you can just execute `run.sh`. This will create 3 `tmux` sessions.\\
+If you ask me why I keep it waiting for `SIGINT` that's on purpose :)
+```
+chmod +x run.sh
+./run.sh
+```
+
+Also, `install.sh` only works on Fedora (or CentOS and RHEL) because I'm too lazy to create if-else cases for other distro haha lol
+
+\\
 
 1. Create a user or just use the sample provided
 2. Send one transaction, or stress-test
