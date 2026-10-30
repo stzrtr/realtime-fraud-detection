@@ -21,12 +21,14 @@ Window #1
 python consumer_ui.py
 ```
 Then `Ctrl`+`Left click` to open the link
+
 \
 Window #2
 ```
 python producer_ui.py
 ```
 Then `Ctrl`+`Left click` to open the link
+
 \
 Window #3
 ```
