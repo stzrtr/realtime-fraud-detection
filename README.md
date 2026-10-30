@@ -30,8 +30,8 @@ Then `Ctrl`+`Left click` to open the link
 Window #3
 ```
 python scorer_consumer.py
-```
-<br/>
+```<br/>
+
 1. Create a user or just use the sample provided
 2. Send one transaction, or stress-test<br/>
 
