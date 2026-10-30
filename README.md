@@ -26,7 +26,8 @@ Window #2
 ```
 python producer_ui.py
 ```
-Then `Ctrl`+`Left click` to open the link
+Then `Ctrl`+`Left click` to open the link\
+\
 Window #3
 ```
 python scorer_consumer.py
