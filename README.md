@@ -42,11 +42,11 @@ chmod +x run.sh
 
 Also, `install.sh` only works on Fedora (or CentOS and RHEL) because I'm too lazy to create if-else cases for other distro haha lol
 
-\
+</br>
 
 1. Create a user or just use the sample provided
 2. Send one transaction, or stress-test
 
-<br/>
+</br>
 
 CSV-formatted output can use the `scorer_consumer.py` instead, best combined with `stresstest.py` or `generate_realistic_data.py`. Then analyze with `analyze_verdict_drivers.py`.
