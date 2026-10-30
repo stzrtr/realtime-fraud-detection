@@ -30,9 +30,13 @@ Then `Ctrl`+`Left click` to open the link
 Window #3
 ```
 python scorer_consumer.py
-```<br/>
+```
+
+<br/>
 
 1. Create a user or just use the sample provided
-2. Send one transaction, or stress-test<br/>
+2. Send one transaction, or stress-test
+
+<br/>
 
 CSV-formatted output can use the `scorer_consumer.py` instead, best combined with `stresstest.py` or `generate_realistic_data.py`. Then analyze with `analyze_verdict_drivers.py`.
